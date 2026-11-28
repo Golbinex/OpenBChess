@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c8usdvp4rr7d2"]
 
-[ext_resource type="Script" uid="uid://hbylgu1p5mn2" path="res://board.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://sat4bkkaaqhh" path="res://assets/BChess/sprites/board.png" id="2_3ng4l"]
+[ext_resource type="Script" uid="uid://kunw6hwtjrxi" path="res://board.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://dcrvewvoildjg" path="res://assets/BChess/sprites/board.png" id="2_3ng4l"]
 [ext_resource type="PackedScene" uid="uid://bwsmlcwmcli63" path="res://square.tscn" id="2_hq5ls"]
 [ext_resource type="PackedScene" uid="uid://2wgt8x3n7aqt" path="res://piece.tscn" id="3_k0g80"]
 
@@ -28,6 +28,7 @@ columns = 8
 [node name="SquareLayer" type="Node2D" parent="." unique_id=474725368]
 
 [node name="PieceLayer" type="Node2D" parent="." unique_id=1249114422]
+y_sort_enabled = true
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=263950296]
 show_behind_parent = true

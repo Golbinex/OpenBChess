@@ -10,8 +10,8 @@ var highlighted: bool = false # Whether square is highlighted for possible move
 var transparent: bool = false # Whether outline is transparent
 var piece: Piece # Piece object that occupies the square
 
-const red: Color = Color(1, 0, 0)
-const blue: Color = Color(0, 0, 1)
+const RED: Color = Color(1, 0, 0)
+const BLUE: Color = Color(0, 0, 1)
 
 signal square_hovered
 signal square_unhovered
@@ -19,12 +19,8 @@ signal square_clicked
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	$Line2D.set_default_color(red)
+	$Line2D.set_default_color(RED)
 	$Polygon2D.color = Color(1, 1, 0, 0.5)
-
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
 
 func _on_timer_timeout() -> void:
 	if hovered and selectable:
@@ -45,31 +41,12 @@ func _mouse_exit() -> void:
 		$Line2D.visible = false
 	$Timer.stop()
 
-func _input_event(viewport: Viewport, event: InputEvent, shape_idx: int) -> void:
-	#print("event type : ", event.get_class())
-	if event is InputEventMouseButton and event.get_button_index() == MOUSE_BUTTON_LEFT and event.is_pressed() == true :
-		get_viewport().set_input_as_handled()
-		#print("piece:", piece)
+func _input_event(viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
+	if event is InputEventMouseButton \
+	and event.get_button_index() == MOUSE_BUTTON_LEFT \
+	and event.is_pressed() == true:
+		viewport.set_input_as_handled()
 		square_clicked.emit(self)
-		#var p = get_piece_in_grid(pos)
-		#if p != null:
-			#if event.pressed:
-				#emit_signal("clicked", p)
-			#else:
-				#print("unclick event : ", p)
-				#emit_signal("unclicked", p)
-	# Mouse position is relative to the square
-	#if event is InputEventMouseMotion:
-		#emit_signal("moved", event.position)
-
-func get_color():
-	return color
-
-func set_color(c: String):
-	color = c
-
-func get_board_position():
-	return board_position
 	
 func set_board_position(p: Vector2i):
 	board_position = p
@@ -88,15 +65,6 @@ func set_shape(shape: PackedVector2Array):
 	for point in shape:
 		$Line2D.add_point(point)
 
-func is_occupied():
-	return occupied
-
-func get_piece():
-	if piece:
-		return piece
-	else:
-		return null
-
 func set_piece(p: Piece):
 	piece = p
 	occupied = true
@@ -108,10 +76,14 @@ func remove_piece():
 
 func select():
 	selected = true
+	if occupied:
+		piece.animation_ready()
 	outline()
 
 func unselect():
 	selected = false
+	if occupied:
+		piece.animation_ready(false)
 	remove_outline()
 
 func outline(solid = true):

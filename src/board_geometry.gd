@@ -1,98 +1,114 @@
 class_name BoardGeometry
 extends RefCounted
 
-# Coordinates measured from the 640x480 board image.
+# Coordinates measured from board_extended.png (664x488).
+# That image is the original 640x480 board shifted right by 12 px (ORIGINAL_IMAGE_OFFSET) with the
+# cut-off side borders continued and the missing bottom border added, so nothing is clipped any more.
+# To use the old 640x480 image, subtract ORIGINAL_IMAGE_OFFSET from every coordinate below.
+# Pixel convention: a pixel (x, y) covers x..x+1, y..y+1, so a 1 px grid line on pixel row r has its centre at r + 0.5.
+# Tile edges follow the centres of the board's grid lines; along the outside they follow the black separator
+# line just inside the gold border (not the border's centre line).
 # Rows run from the visually far/top rank to the near/bottom rank.
 # Columns run from left to right in the image.
-# Each tile: center, top_left, top_right, bottom_right, bottom_left.
-static var TILES : Array = [
+#
+# TILES is a true const. To keep it a constant expression it only holds plain numbers:
+#   TILES[row][column] = {"center": [x, y], "corners": [[x, y] top_left, [x, y] top_right, [x, y] bottom_right, [x, y] bottom_left]}
+# Use tile(), center() and corners() to get Vector2 / PackedVector2Array values (built on each call).
+# "center" is the intersection of the tile's diagonals.
+const IMAGE_SIZE := Vector2(664, 488)
+const ORIGINAL_IMAGE_OFFSET := Vector2(12, 0)
+const TILES : Array = [
 	[
-		{"center": Vector2(84.22, 129.50), "corners": PackedVector2Array([Vector2(54.00, 108.00), Vector2(120.12, 108.00), Vector2(115.25, 151.00), Vector2(47.50, 151.00)])},
-		{"center": Vector2(151.16, 129.50), "corners": PackedVector2Array([Vector2(120.12, 108.00), Vector2(186.25, 108.00), Vector2(183.00, 151.00), Vector2(115.25, 151.00)])},
-		{"center": Vector2(218.09, 129.50), "corners": PackedVector2Array([Vector2(186.25, 108.00), Vector2(252.38, 108.00), Vector2(250.75, 151.00), Vector2(183.00, 151.00)])},
-		{"center": Vector2(285.03, 129.50), "corners": PackedVector2Array([Vector2(252.38, 108.00), Vector2(318.50, 108.00), Vector2(318.50, 151.00), Vector2(250.75, 151.00)])},
-		{"center": Vector2(351.97, 129.50), "corners": PackedVector2Array([Vector2(318.50, 108.00), Vector2(384.62, 108.00), Vector2(386.25, 151.00), Vector2(318.50, 151.00)])},
-		{"center": Vector2(418.91, 129.50), "corners": PackedVector2Array([Vector2(384.62, 108.00), Vector2(450.75, 108.00), Vector2(454.00, 151.00), Vector2(386.25, 151.00)])},
-		{"center": Vector2(485.84, 129.50), "corners": PackedVector2Array([Vector2(450.75, 108.00), Vector2(516.88, 108.00), Vector2(521.75, 151.00), Vector2(454.00, 151.00)])},
-		{"center": Vector2(552.78, 129.50), "corners": PackedVector2Array([Vector2(516.88, 108.00), Vector2(583.00, 108.00), Vector2(589.50, 151.00), Vector2(521.75, 151.00)])}
+		{"center": [100.81, 131.74], "corners": [[71.14, 111.50], [136.40, 111.50], [131.25, 152.50], [64.30, 152.50]]},
+		{"center": [166.82, 131.74], "corners": [[136.40, 111.50], [201.49, 111.50], [198.01, 152.50], [131.25, 152.50]]},
+		{"center": [233.14, 131.76], "corners": [[201.49, 111.50], [267.45, 111.50], [265.55, 152.50], [198.01, 152.50]]},
+		{"center": [299.01, 131.70], "corners": [[267.45, 111.50], [331.50, 111.50], [331.50, 152.50], [265.55, 152.50]]},
+		{"center": [364.00, 131.70], "corners": [[331.50, 111.50], [395.56, 111.50], [397.46, 152.50], [331.50, 152.50]]},
+		{"center": [429.86, 131.76], "corners": [[395.56, 111.50], [461.51, 111.50], [464.98, 152.50], [397.46, 152.50]]},
+		{"center": [496.17, 131.74], "corners": [[461.51, 111.50], [526.58, 111.50], [531.73, 152.50], [464.98, 152.50]]},
+		{"center": [562.11, 131.76], "corners": [[526.58, 111.50], [591.78, 111.50], [598.49, 152.50], [531.73, 152.50]]}
 	],
 	[
-		{"center": Vector2(78.53, 172.50), "corners": PackedVector2Array([Vector2(47.50, 151.00), Vector2(115.25, 151.00), Vector2(110.38, 194.00), Vector2(41.00, 194.00)])},
-		{"center": Vector2(147.09, 172.50), "corners": PackedVector2Array([Vector2(115.25, 151.00), Vector2(183.00, 151.00), Vector2(179.75, 194.00), Vector2(110.38, 194.00)])},
-		{"center": Vector2(215.66, 172.50), "corners": PackedVector2Array([Vector2(183.00, 151.00), Vector2(250.75, 151.00), Vector2(249.12, 194.00), Vector2(179.75, 194.00)])},
-		{"center": Vector2(284.22, 172.50), "corners": PackedVector2Array([Vector2(250.75, 151.00), Vector2(318.50, 151.00), Vector2(318.50, 194.00), Vector2(249.12, 194.00)])},
-		{"center": Vector2(352.78, 172.50), "corners": PackedVector2Array([Vector2(318.50, 151.00), Vector2(386.25, 151.00), Vector2(387.88, 194.00), Vector2(318.50, 194.00)])},
-		{"center": Vector2(421.34, 172.50), "corners": PackedVector2Array([Vector2(386.25, 151.00), Vector2(454.00, 151.00), Vector2(457.25, 194.00), Vector2(387.88, 194.00)])},
-		{"center": Vector2(489.91, 172.50), "corners": PackedVector2Array([Vector2(454.00, 151.00), Vector2(521.75, 151.00), Vector2(526.62, 194.00), Vector2(457.25, 194.00)])},
-		{"center": Vector2(558.47, 172.50), "corners": PackedVector2Array([Vector2(521.75, 151.00), Vector2(589.50, 151.00), Vector2(596.00, 194.00), Vector2(526.62, 194.00)])}
+		{"center": [94.75, 173.23], "corners": [[64.30, 152.50], [131.25, 152.50], [125.98, 194.50], [57.31, 194.50]]},
+		{"center": [162.45, 173.23], "corners": [[131.25, 152.50], [198.01, 152.50], [194.45, 194.50], [125.98, 194.50]]},
+		{"center": [230.42, 173.25], "corners": [[198.01, 152.50], [265.55, 152.50], [263.60, 194.50], [194.45, 194.50]]},
+		{"center": [298.04, 173.19], "corners": [[265.55, 152.50], [331.50, 152.50], [331.50, 194.50], [263.60, 194.50]]},
+		{"center": [364.96, 173.19], "corners": [[331.50, 152.50], [397.46, 152.50], [399.41, 194.50], [331.50, 194.50]]},
+		{"center": [432.58, 173.25], "corners": [[397.46, 152.50], [464.98, 152.50], [468.54, 194.50], [399.41, 194.50]]},
+		{"center": [500.54, 173.23], "corners": [[464.98, 152.50], [531.73, 152.50], [537.00, 194.50], [468.54, 194.50]]},
+		{"center": [568.11, 173.25], "corners": [[531.73, 152.50], [598.49, 152.50], [605.36, 194.50], [537.00, 194.50]]}
 	],
 	[
-		{"center": Vector2(72.72, 216.00), "corners": PackedVector2Array([Vector2(41.00, 194.00), Vector2(110.38, 194.00), Vector2(105.33, 238.00), Vector2(34.20, 238.00)])},
-		{"center": Vector2(142.97, 216.00), "corners": PackedVector2Array([Vector2(110.38, 194.00), Vector2(179.75, 194.00), Vector2(176.45, 238.00), Vector2(105.33, 238.00)])},
-		{"center": Vector2(213.22, 216.00), "corners": PackedVector2Array([Vector2(179.75, 194.00), Vector2(249.12, 194.00), Vector2(247.57, 238.00), Vector2(176.45, 238.00)])},
-		{"center": Vector2(283.48, 216.00), "corners": PackedVector2Array([Vector2(249.12, 194.00), Vector2(318.50, 194.00), Vector2(318.70, 238.00), Vector2(247.57, 238.00)])},
-		{"center": Vector2(353.73, 216.00), "corners": PackedVector2Array([Vector2(318.50, 194.00), Vector2(387.88, 194.00), Vector2(389.82, 238.00), Vector2(318.70, 238.00)])},
-		{"center": Vector2(423.98, 216.00), "corners": PackedVector2Array([Vector2(387.88, 194.00), Vector2(457.25, 194.00), Vector2(460.95, 238.00), Vector2(389.82, 238.00)])},
-		{"center": Vector2(494.23, 216.00), "corners": PackedVector2Array([Vector2(457.25, 194.00), Vector2(526.62, 194.00), Vector2(532.08, 238.00), Vector2(460.95, 238.00)])},
-		{"center": Vector2(564.48, 216.00), "corners": PackedVector2Array([Vector2(526.62, 194.00), Vector2(596.00, 194.00), Vector2(603.20, 238.00), Vector2(532.08, 238.00)])}
+		{"center": [88.54, 215.73], "corners": [[57.31, 194.50], [125.98, 194.50], [120.58, 237.50], [50.14, 237.50]]},
+		{"center": [157.98, 215.73], "corners": [[125.98, 194.50], [194.45, 194.50], [190.81, 237.50], [120.58, 237.50]]},
+		{"center": [227.63, 215.75], "corners": [[194.45, 194.50], [263.60, 194.50], [261.60, 237.50], [190.81, 237.50]]},
+		{"center": [297.06, 215.69], "corners": [[263.60, 194.50], [331.50, 194.50], [331.50, 237.50], [261.60, 237.50]]},
+		{"center": [365.94, 215.69], "corners": [[331.50, 194.50], [399.41, 194.50], [401.40, 237.50], [331.50, 237.50]]},
+		{"center": [435.37, 215.75], "corners": [[399.41, 194.50], [468.54, 194.50], [472.19, 237.50], [401.40, 237.50]]},
+		{"center": [505.01, 215.73], "corners": [[468.54, 194.50], [537.00, 194.50], [542.41, 237.50], [472.19, 237.50]]},
+		{"center": [574.26, 215.75], "corners": [[537.00, 194.50], [605.36, 194.50], [612.40, 237.50], [542.41, 237.50]]}
 	],
 	[
-		{"center": Vector2(66.76, 260.50), "corners": PackedVector2Array([Vector2(34.20, 238.00), Vector2(105.33, 238.00), Vector2(100.23, 283.00), Vector2(27.30, 283.00)])},
-		{"center": Vector2(138.79, 260.50), "corners": PackedVector2Array([Vector2(105.33, 238.00), Vector2(176.45, 238.00), Vector2(173.15, 283.00), Vector2(100.23, 283.00)])},
-		{"center": Vector2(210.81, 260.50), "corners": PackedVector2Array([Vector2(176.45, 238.00), Vector2(247.57, 238.00), Vector2(246.08, 283.00), Vector2(173.15, 283.00)])},
-		{"center": Vector2(282.84, 260.50), "corners": PackedVector2Array([Vector2(247.57, 238.00), Vector2(318.70, 238.00), Vector2(319.00, 283.00), Vector2(246.08, 283.00)])},
-		{"center": Vector2(354.86, 260.50), "corners": PackedVector2Array([Vector2(318.70, 238.00), Vector2(389.82, 238.00), Vector2(391.93, 283.00), Vector2(319.00, 283.00)])},
-		{"center": Vector2(426.89, 260.50), "corners": PackedVector2Array([Vector2(389.82, 238.00), Vector2(460.95, 238.00), Vector2(464.85, 283.00), Vector2(391.93, 283.00)])},
-		{"center": Vector2(498.91, 260.50), "corners": PackedVector2Array([Vector2(460.95, 238.00), Vector2(532.08, 238.00), Vector2(537.78, 283.00), Vector2(464.85, 283.00)])},
-		{"center": Vector2(570.94, 260.50), "corners": PackedVector2Array([Vector2(532.08, 238.00), Vector2(603.20, 238.00), Vector2(610.70, 283.00), Vector2(537.78, 283.00)])}
+		{"center": [82.12, 259.71], "corners": [[50.14, 237.50], [120.58, 237.50], [114.93, 282.50], [42.65, 282.50]]},
+		{"center": [153.36, 259.71], "corners": [[120.58, 237.50], [190.81, 237.50], [187.00, 282.50], [114.93, 282.50]]},
+		{"center": [224.75, 259.73], "corners": [[190.81, 237.50], [261.60, 237.50], [259.51, 282.50], [187.00, 282.50]]},
+		{"center": [296.04, 259.67], "corners": [[261.60, 237.50], [331.50, 237.50], [331.50, 282.50], [259.51, 282.50]]},
+		{"center": [366.96, 259.67], "corners": [[331.50, 237.50], [401.40, 237.50], [403.49, 282.50], [331.50, 282.50]]},
+		{"center": [438.25, 259.73], "corners": [[401.40, 237.50], [472.19, 237.50], [476.00, 282.50], [403.49, 282.50]]},
+		{"center": [509.64, 259.71], "corners": [[472.19, 237.50], [542.41, 237.50], [548.06, 282.50], [476.00, 282.50]]},
+		{"center": [580.62, 259.73], "corners": [[542.41, 237.50], [612.40, 237.50], [619.76, 282.50], [548.06, 282.50]]}
 	],
 	[
-		{"center": Vector2(60.67, 306.00), "corners": PackedVector2Array([Vector2(27.30, 283.00), Vector2(100.23, 283.00), Vector2(94.97, 329.00), Vector2(20.20, 329.00)])},
-		{"center": Vector2(134.53, 306.00), "corners": PackedVector2Array([Vector2(100.23, 283.00), Vector2(173.15, 283.00), Vector2(169.75, 329.00), Vector2(94.97, 329.00)])},
-		{"center": Vector2(208.38, 306.00), "corners": PackedVector2Array([Vector2(173.15, 283.00), Vector2(246.08, 283.00), Vector2(244.52, 329.00), Vector2(169.75, 329.00)])},
-		{"center": Vector2(282.23, 306.00), "corners": PackedVector2Array([Vector2(246.08, 283.00), Vector2(319.00, 283.00), Vector2(319.30, 329.00), Vector2(244.52, 329.00)])},
-		{"center": Vector2(356.07, 306.00), "corners": PackedVector2Array([Vector2(319.00, 283.00), Vector2(391.93, 283.00), Vector2(394.07, 329.00), Vector2(319.30, 329.00)])},
-		{"center": Vector2(429.93, 306.00), "corners": PackedVector2Array([Vector2(391.93, 283.00), Vector2(464.85, 283.00), Vector2(468.85, 329.00), Vector2(394.07, 329.00)])},
-		{"center": Vector2(503.78, 306.00), "corners": PackedVector2Array([Vector2(464.85, 283.00), Vector2(537.78, 283.00), Vector2(543.62, 329.00), Vector2(468.85, 329.00)])},
-		{"center": Vector2(577.62, 306.00), "corners": PackedVector2Array([Vector2(537.78, 283.00), Vector2(610.70, 283.00), Vector2(618.40, 329.00), Vector2(543.62, 329.00)])}
+		{"center": [75.40, 305.69], "corners": [[42.65, 282.50], [114.93, 282.50], [109.03, 329.50], [34.82, 329.50]]},
+		{"center": [148.52, 305.69], "corners": [[114.93, 282.50], [187.00, 282.50], [183.02, 329.50], [109.03, 329.50]]},
+		{"center": [221.73, 305.71], "corners": [[187.00, 282.50], [259.51, 282.50], [257.33, 329.50], [183.02, 329.50]]},
+		{"center": [294.97, 305.65], "corners": [[259.51, 282.50], [331.50, 282.50], [331.50, 329.50], [257.33, 329.50]]},
+		{"center": [368.03, 305.65], "corners": [[331.50, 282.50], [403.49, 282.50], [405.67, 329.50], [331.50, 329.50]]},
+		{"center": [441.27, 305.71], "corners": [[403.49, 282.50], [476.00, 282.50], [479.99, 329.50], [405.67, 329.50]]},
+		{"center": [514.47, 305.69], "corners": [[476.00, 282.50], [548.06, 282.50], [553.97, 329.50], [479.99, 329.50]]},
+		{"center": [587.27, 305.71], "corners": [[548.06, 282.50], [619.76, 282.50], [627.45, 329.50], [553.97, 329.50]]}
 	],
 	[
-		{"center": Vector2(54.37, 353.00), "corners": PackedVector2Array([Vector2(20.20, 329.00), Vector2(94.97, 329.00), Vector2(89.50, 377.00), Vector2(12.80, 377.00)])},
-		{"center": Vector2(130.11, 353.00), "corners": PackedVector2Array([Vector2(94.97, 329.00), Vector2(169.75, 329.00), Vector2(166.20, 377.00), Vector2(89.50, 377.00)])},
-		{"center": Vector2(205.84, 353.00), "corners": PackedVector2Array([Vector2(169.75, 329.00), Vector2(244.52, 329.00), Vector2(242.90, 377.00), Vector2(166.20, 377.00)])},
-		{"center": Vector2(281.58, 353.00), "corners": PackedVector2Array([Vector2(244.52, 329.00), Vector2(319.30, 329.00), Vector2(319.60, 377.00), Vector2(242.90, 377.00)])},
-		{"center": Vector2(357.32, 353.00), "corners": PackedVector2Array([Vector2(319.30, 329.00), Vector2(394.07, 329.00), Vector2(396.30, 377.00), Vector2(319.60, 377.00)])},
-		{"center": Vector2(433.06, 353.00), "corners": PackedVector2Array([Vector2(394.07, 329.00), Vector2(468.85, 329.00), Vector2(473.00, 377.00), Vector2(396.30, 377.00)])},
-		{"center": Vector2(508.79, 353.00), "corners": PackedVector2Array([Vector2(468.85, 329.00), Vector2(543.62, 329.00), Vector2(549.70, 377.00), Vector2(473.00, 377.00)])},
-		{"center": Vector2(584.53, 353.00), "corners": PackedVector2Array([Vector2(543.62, 329.00), Vector2(618.40, 329.00), Vector2(626.40, 377.00), Vector2(549.70, 377.00)])}
+		{"center": [68.46, 353.19], "corners": [[34.82, 329.50], [109.03, 329.50], [103.00, 377.50], [26.82, 377.50]]},
+		{"center": [143.53, 353.19], "corners": [[109.03, 329.50], [183.02, 329.50], [178.95, 377.50], [103.00, 377.50]]},
+		{"center": [218.62, 353.21], "corners": [[183.02, 329.50], [257.33, 329.50], [255.10, 377.50], [178.95, 377.50]]},
+		{"center": [293.87, 353.14], "corners": [[257.33, 329.50], [331.50, 329.50], [331.50, 377.50], [255.10, 377.50]]},
+		{"center": [369.13, 353.15], "corners": [[331.50, 329.50], [405.67, 329.50], [407.90, 377.50], [331.50, 377.50]]},
+		{"center": [444.38, 353.21], "corners": [[405.67, 329.50], [479.99, 329.50], [484.06, 377.50], [407.90, 377.50]]},
+		{"center": [519.47, 353.19], "corners": [[479.99, 329.50], [553.97, 329.50], [560.00, 377.50], [484.06, 377.50]]},
+		{"center": [594.14, 353.21], "corners": [[553.97, 329.50], [627.45, 329.50], [635.30, 377.50], [560.00, 377.50]]}
 	],
 	[
-		{"center": Vector2(47.71, 402.50), "corners": PackedVector2Array([Vector2(12.80, 377.00), Vector2(89.50, 377.00), Vector2(83.64, 428.00), Vector2(4.90, 428.00)])},
-		{"center": Vector2(125.43, 402.50), "corners": PackedVector2Array([Vector2(89.50, 377.00), Vector2(166.20, 377.00), Vector2(162.38, 428.00), Vector2(83.64, 428.00)])},
-		{"center": Vector2(203.15, 402.50), "corners": PackedVector2Array([Vector2(166.20, 377.00), Vector2(242.90, 377.00), Vector2(241.11, 428.00), Vector2(162.38, 428.00)])},
-		{"center": Vector2(280.87, 402.50), "corners": PackedVector2Array([Vector2(242.90, 377.00), Vector2(319.60, 377.00), Vector2(319.85, 428.00), Vector2(241.11, 428.00)])},
-		{"center": Vector2(358.58, 402.50), "corners": PackedVector2Array([Vector2(319.60, 377.00), Vector2(396.30, 377.00), Vector2(398.59, 428.00), Vector2(319.85, 428.00)])},
-		{"center": Vector2(436.30, 402.50), "corners": PackedVector2Array([Vector2(396.30, 377.00), Vector2(473.00, 377.00), Vector2(477.32, 428.00), Vector2(398.59, 428.00)])},
-		{"center": Vector2(514.02, 402.50), "corners": PackedVector2Array([Vector2(473.00, 377.00), Vector2(549.70, 377.00), Vector2(556.06, 428.00), Vector2(477.32, 428.00)])},
-		{"center": Vector2(591.74, 402.50), "corners": PackedVector2Array([Vector2(549.70, 377.00), Vector2(626.40, 377.00), Vector2(634.80, 428.00), Vector2(556.06, 428.00)])}
+		{"center": [61.30, 402.17], "corners": [[26.82, 377.50], [103.00, 377.50], [96.72, 427.50], [18.49, 427.50]]},
+		{"center": [138.38, 402.17], "corners": [[103.00, 377.50], [178.95, 377.50], [174.71, 427.50], [96.72, 427.50]]},
+		{"center": [215.41, 402.19], "corners": [[178.95, 377.50], [255.10, 377.50], [252.78, 427.50], [174.71, 427.50]]},
+		{"center": [292.73, 402.13], "corners": [[255.10, 377.50], [331.50, 377.50], [331.50, 427.50], [252.78, 427.50]]},
+		{"center": [370.27, 402.13], "corners": [[331.50, 377.50], [407.90, 377.50], [410.22, 427.50], [331.50, 427.50]]},
+		{"center": [447.60, 402.19], "corners": [[407.90, 377.50], [484.06, 377.50], [488.30, 427.50], [410.22, 427.50]]},
+		{"center": [524.62, 402.17], "corners": [[484.06, 377.50], [560.00, 377.50], [566.28, 427.50], [488.30, 427.50]]},
+		{"center": [601.22, 402.19], "corners": [[560.00, 377.50], [635.30, 377.50], [643.48, 427.50], [566.28, 427.50]]}
 	],
 	[
-		{"center": Vector2(40.74, 454.00), "corners": PackedVector2Array([Vector2(4.90, 428.00), Vector2(83.64, 428.00), Vector2(77.61, 480.00), Vector2(-3.20, 480.00)])},
-		{"center": Vector2(120.51, 454.00), "corners": PackedVector2Array([Vector2(83.64, 428.00), Vector2(162.38, 428.00), Vector2(158.43, 480.00), Vector2(77.61, 480.00)])},
-		{"center": Vector2(200.29, 454.00), "corners": PackedVector2Array([Vector2(162.38, 428.00), Vector2(241.11, 428.00), Vector2(239.24, 480.00), Vector2(158.43, 480.00)])},
-		{"center": Vector2(280.06, 454.00), "corners": PackedVector2Array([Vector2(241.11, 428.00), Vector2(319.85, 428.00), Vector2(320.05, 480.00), Vector2(239.24, 480.00)])},
-		{"center": Vector2(359.84, 454.00), "corners": PackedVector2Array([Vector2(319.85, 428.00), Vector2(398.59, 428.00), Vector2(400.86, 480.00), Vector2(320.05, 480.00)])},
-		{"center": Vector2(439.61, 454.00), "corners": PackedVector2Array([Vector2(398.59, 428.00), Vector2(477.32, 428.00), Vector2(481.68, 480.00), Vector2(400.86, 480.00)])},
-		{"center": Vector2(519.39, 454.00), "corners": PackedVector2Array([Vector2(477.32, 428.00), Vector2(556.06, 428.00), Vector2(562.49, 480.00), Vector2(481.68, 480.00)])},
-		{"center": Vector2(599.16, 454.00), "corners": PackedVector2Array([Vector2(556.06, 428.00), Vector2(634.80, 428.00), Vector2(643.30, 480.00), Vector2(562.49, 480.00)])}
+		{"center": [53.93, 452.66], "corners": [[18.49, 427.50], [96.72, 427.50], [90.31, 478.50], [9.99, 478.50]]},
+		{"center": [133.07, 452.66], "corners": [[96.72, 427.50], [174.71, 427.50], [170.39, 478.50], [90.31, 478.50]]},
+		{"center": [212.09, 452.68], "corners": [[174.71, 427.50], [252.78, 427.50], [250.41, 478.50], [170.39, 478.50]]},
+		{"center": [291.56, 452.62], "corners": [[252.78, 427.50], [331.50, 427.50], [331.50, 478.50], [250.41, 478.50]]},
+		{"center": [371.44, 452.62], "corners": [[331.50, 427.50], [410.22, 427.50], [412.58, 478.50], [331.50, 478.50]]},
+		{"center": [450.91, 452.68], "corners": [[410.22, 427.50], [488.30, 427.50], [492.62, 478.50], [412.58, 478.50]]},
+		{"center": [529.94, 452.66], "corners": [[488.30, 427.50], [566.28, 427.50], [572.69, 478.50], [492.62, 478.50]]},
+		{"center": [608.53, 452.68], "corners": [[566.28, 427.50], [643.48, 427.50], [651.83, 478.50], [572.69, 478.50]]}
 	]
 ]
 
 static func tile(column: int, row: int) -> Dictionary:
-	return TILES[row][column]
+	return {"center": center(column, row), "corners": corners(column, row)}
 
 static func center(column: int, row: int) -> Vector2:
-	return TILES[row][column]["center"]
+	var c: Array = TILES[row][column]["center"]
+	return Vector2(c[0], c[1])
 
 static func corners(column: int, row: int) -> PackedVector2Array:
-	return TILES[row][column]["corners"]
+	var result := PackedVector2Array()
+	for p: Array in TILES[row][column]["corners"]:
+		result.append(Vector2(p[0], p[1]))
+	return result

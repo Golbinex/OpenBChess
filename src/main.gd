@@ -6,6 +6,10 @@ extends Control
 @onready var board = $VBox/Board
 @onready var settings = $c/Settings
 
+@onready var load_menu = $c/LoadMenu
+@onready var loadFEN_button = $c/LoadMenu/GridContainer/LoadFEN
+@onready var FENString = $c/LoadMenu/GridContainer/FENString
+
 var move_checker: MoveChecker
 
 var fen_move: String
@@ -27,6 +31,8 @@ enum { CONNECT, NEW_GAME, DONE, ERROR, MOVE }
 func _ready():
 	board.connect("piece_moved", try_to_make_a_move)
 	promote.connect("promotion_picked", Callable(self, "promote_pawn"))
+	loadFEN_button.pressed.connect(_on_LoadFEN_button_down)
+	DirAccess.make_dir_recursive_absolute("user://fens")
 	show_transport_buttons(false)
 	show_last_move()
 	ponder() # Hide it
@@ -106,7 +112,7 @@ func handle_state(event, msg = ""):
 						state = PLAYER_TURN
 						board.update_selectable_squares()
 						# Player can't do any moves even though king is not in check
-						if board.possible_moves == 0:
+						if board.possible_moves["W"] == 0:
 							state = ENGINE_WIN
 							handle_state(DONE)
 		PLAYER_WIN:
@@ -166,7 +172,7 @@ func move_engine_piece(move: String):
 	p.new_board_position = board.move_to_position(move.substr(2, 2))
 	if move[move.length() - 1] in "rnbq":
 		promote_to = move[move.length() - 1]
-	try_to_make_a_move(p)
+	await try_to_make_a_move(p)
 
 func alert(txt, duration = 1.0, window_size = Vector2i(200, 50)):
 	$c/Alert.open(txt, duration, window_size)
@@ -216,21 +222,21 @@ func try_to_make_a_move(piece: Piece, non_player_move = true):
 			if move_checker.is_king_checked(piece).checked:
 				alert("Cannot move into check position!")
 			else:
-				if rook != null:
-					move_piece(rook, false)
 				board.take_piece(info.attacked_piece)
-				move_piece(piece)
+				await move_piece(piece, rook != null)
+				if rook != null:
+					await move_piece(rook, true)
 		elif move_checker.is_king_checked(piece, false).checked :
 			alert("Your king is in check!")
 		else:
 			if piece.key == "P":
 				await check_promotion(piece)
 			board.take_piece(info.attacked_piece)
-			move_piece(piece)
+			await move_piece(piece)
 			if info.tag_passant:
 				board.tag_piece(board.get_grid_index(piece.board_position.x, piece.board_position.y))
 			var status = move_checker.is_king_checked(piece)
-			if status.mated:
+			if status.mated and board.possible_moves[status.side] == 0:
 				alert("Check Mate!")
 				if status.side == "B":
 					state = PLAYER_WIN
@@ -243,16 +249,16 @@ func try_to_make_a_move(piece: Piece, non_player_move = true):
 	# Settle the piece precisely into position and reset it's z_order
 	#return_piece(piece)
 
-func move_piece(piece: Piece, not_castling = true):
+func move_piece(piece: Piece, castling: bool = false):
 	set_next_color(piece.side == "B")
 	var pos = [piece.board_position, piece.new_board_position]
-	board.move_piece(piece)
+	await board.move_piece(piece, castling)
 	if state == PLAYER_TURN:
 		fen_move = (board.position_to_move(pos[0]) + board.position_to_move(pos[1]))
 		if piece.promoted:
 			fen_move += piece.key.to_lower()
 			piece.promoted = false
-		if not_castling:
+		if !castling or piece.key == "R":
 			# When castling there may be 2 moves to convey rook <> king
 			handle_state(MOVE, " " + fen_move)
 
@@ -323,6 +329,10 @@ func set_next_color(is_white = true):
 func _on_Load_button_down():
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.popup_centered()
+
+func _on_LoadFEN_button_down():
+	fen_from_file(FENString.text)
+	load_menu.hide()
 
 func _on_Save_button_down():
 	fd.file_mode = FileDialog.FILE_MODE_SAVE_FILE
@@ -447,4 +457,5 @@ func _on_engine_done(ok, packet):
 func _unhandled_input(event):
 	if event is InputEventKey:
 		if event.pressed and event.keycode == KEY_ESCAPE:
-			settings.popup_centered()
+			# TEST
+			load_menu.popup_centered()

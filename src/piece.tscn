@@ -6,6 +6,7 @@
 script = ExtResource("1_3makh")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1619809727]
+centered = false
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=695938713]
 

@@ -9,7 +9,7 @@ func get_piece(key = "P", side = "W"):
 	var i = keys.find(key)
 	if side == "W":
 		i += 6
-	var p = get_child(i).duplicate()
+	var p = get_child(i)
 	p.position = Vector2(0, 0)
 	return p
 

@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://cgcfx3twc5adf"]
 
 [ext_resource type="Theme" uid="uid://cf7xvwokjkaqa" path="res://theme/main_theme.tres" id="1_kek77"]
-[ext_resource type="Script" uid="uid://d2dkx2b6f2ory" path="res://main.gd" id="2_4c57u"]
-[ext_resource type="Texture2D" uid="uid://bcpceifkk5dnq" path="res://gui/start.png" id="3_efxa6"]
-[ext_resource type="Texture2D" uid="uid://bolt140ecsmsj" path="res://gui/play.png" id="4_dg77c"]
-[ext_resource type="Texture2D" uid="uid://bflkhflwtjc63" path="res://gui/end.png" id="5_ycdy4"]
+[ext_resource type="Script" uid="uid://2ev1exw7tfk8" path="res://main.gd" id="2_4c57u"]
+[ext_resource type="Texture2D" uid="uid://byu46yrpllged" path="res://gui/start.png" id="3_efxa6"]
+[ext_resource type="Texture2D" uid="uid://t2ddb83ng7u7" path="res://gui/play.png" id="4_dg77c"]
+[ext_resource type="Texture2D" uid="uid://cwborbub37eyr" path="res://gui/end.png" id="5_ycdy4"]
 [ext_resource type="PackedScene" uid="uid://c8usdvp4rr7d2" path="res://board.tscn" id="6_w48qg"]
 [ext_resource type="PackedScene" uid="uid://dl4s6x8gtvxk8" path="res://engine/engine.tscn" id="7_vivmo"]
-[ext_resource type="PackedScene" uid="uid://2jemy7vgslut" path="res://alert.tscn" id="8_2cqfq"]
+[ext_resource type="PackedScene" uid="uid://cbau4tmmguq7v" path="res://alert.tscn" id="8_kek77"]
 [ext_resource type="PackedScene" uid="uid://bdhocrqwtjdsh" path="res://promote.tscn" id="9_yaehf"]
 
 [sub_resource type="ImageTexture" id="1"]
@@ -151,15 +151,15 @@ theme_override_constants/margin_right = 20
 [node name="c" type="CanvasLayer" parent="." unique_id=1802289650]
 layer = 5
 
+[node name="Alert" parent="c" unique_id=2042814100 instance=ExtResource("8_kek77")]
+visible = false
+
 [node name="FileDialog" type="FileDialog" parent="c" unique_id=1085259092]
 oversampling_override = 1.0
 display_mode = 1
 access = 1
 root_subfolder = "fens"
 show_hidden_files = true
-
-[node name="Alert" parent="c" unique_id=1979866367 instance=ExtResource("8_2cqfq")]
-position = Vector2i(0, 0)
 
 [node name="Promote" parent="c" unique_id=283909583 instance=ExtResource("9_yaehf")]
 visible = false
@@ -205,6 +205,37 @@ text = "Save Same"
 [node name="Exit" type="Button" parent="c/Settings/GridContainer" unique_id=843295635]
 layout_mode = 2
 text = "Exit"
+
+[node name="LoadMenu" type="PopupPanel" parent="c" unique_id=1696786333]
+gui_snap_controls_to_pixels = false
+oversampling_override = 1.0
+initial_position = 1
+size = Vector2i(400, 300)
+theme = ExtResource("1_kek77")
+
+[node name="GridContainer" type="VBoxContainer" parent="c/LoadMenu" unique_id=994547387]
+top_level = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -89.0
+offset_right = 48.0
+offset_bottom = 89.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FENString" type="LineEdit" parent="c/LoadMenu/GridContainer" unique_id=186330668]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+placeholder_text = "FEN String"
+alignment = 1
+
+[node name="LoadFEN" type="Button" parent="c/LoadMenu/GridContainer" unique_id=1003624981]
+layout_mode = 2
+text = "Load FEN"
 
 [connection signal="button_down" from="VBox/HBox/VBox/Start" to="." method="_on_Start_button_down"]
 [connection signal="button_down" from="VBox/HBox/Menu/Next/Flip" to="." method="_on_Flip_button_down"]

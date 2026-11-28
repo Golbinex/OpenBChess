@@ -31,12 +31,17 @@ var square_selected: bool
 var selected_square: Square
 var hovered_square: Square
 
-var possible_moves: int
+var possible_moves: Dictionary[String, int] = {
+	"W": 0,
+	"B": 0
+}
 
 var army_value: Dictionary[String, int] = {
 	"W": 0,
 	"B": 0
 }
+
+const SIDES: Array = ["W", "B"]
 
 func _ready():
 	# grid will map the pieces in the game
@@ -246,12 +251,14 @@ func set_piece(key: String, i: int, castling: String):
 	var column: int = i % 8
 	@warning_ignore("integer_division")
 	var row: int = i / 8
+	#p.set_target_global_position(pos)
+	p.board_position = Vector2i(column, row)
+	var pos = BoardGeometry.center(column, row)
+	p.position = pos
+	p.target_position = pos
 	p.set_type(side, key.to_upper())
 	army_value[side] += p.value
-	p.set_sprite_position(BoardGeometry.center(column, row))
-	p.set_board_position(Vector2i(column, row))
 	grid[i] = p
-	p.play_animation("default")
 	$SquareLayer.get_child(i).set_piece(p)
 	$PieceLayer.add_child(p)
 
@@ -321,7 +328,7 @@ func add_square(x: int, y: int, color: String):
 	var square = square_scene.instantiate()
 	square.set_board_position(Vector2i(x, y))
 	square.set_shape(BoardGeometry.corners(x, y))
-	square.set_color(color)
+	square.color = color
 	$SquareLayer.add_child(square)
 	square.square_hovered.connect(square_hovered)
 	square.square_unhovered.connect(square_unhovered)
@@ -341,7 +348,7 @@ func square_clicked(square: Square):
 	elif square.selectable:
 		# If the square is highlighted for possible move, move the piece
 		if square.highlighted:
-			var p = selected_square.get_piece()
+			var p = selected_square.piece
 			p.new_board_position = square.board_position
 			clear_selectable_squares()
 			piece_moved.emit(p, false)
@@ -354,29 +361,30 @@ func square_clicked(square: Square):
 
 func highlight_selectable_squares(square: Square):
 	clear_selectable_squares()
-	var p = square.get_piece()
+	var p = square.piece
 	for s in p.possible_moves:
 		get_square(s).highlight()
 	if !square_selected:
 		for s in $SquareLayer.get_children():
-			p = s.get_piece()
+			p = s.piece
 			if s.occupied and s.piece.side == "W" and !p.possible_moves.is_empty():
 				s.selectable = true
 
 func update_selectable_squares():
-	possible_moves = 0
+	possible_moves["W"] = 0
+	possible_moves["B"] = 0
 	for s: Square in $SquareLayer.get_children():
 		if s.highlighted:
 			s.unhighlight()
-		if s.occupied and s.piece.side == "W":
-			var p = s.get_piece()
+		if s.occupied:
+			var p = s.piece
 			p.possible_moves.clear()
 			for s2: Square in $SquareLayer.get_children():
 				p.new_board_position = s2.board_position
 				if move_checker.check_move(p).ok:
 					p.possible_moves.append(s2.board_position)
-					possible_moves += 1
-			if !p.possible_moves.is_empty():
+					possible_moves[s.piece.side] += 1
+			if !p.possible_moves.is_empty() and s.piece.side == "W":
 				s.selectable = true
 	if hovered_square and hovered_square.occupied == true:
 		square_hovered(hovered_square, true)
@@ -393,9 +401,9 @@ func square_hovered(square: Square, skip: bool = false):
 	if square_selected or !square.selectable:
 		return
 	for s: Square in $SquareLayer.get_children():
-		if s.occupied == false or s.get_piece().side != "W":
+		if s.occupied == false or s.piece.side != "W":
 			s.unhighlight()
-	var p = square.get_piece()
+	var p = square.piece
 	if p and p.side == "W":
 		for s in p.possible_moves:
 			get_square(s).highlight()
@@ -403,7 +411,7 @@ func square_hovered(square: Square, skip: bool = false):
 func square_unhovered(square: Square):
 	if hovered_square == square:
 		hovered_square = null
-	var p = square.get_piece()
+	var p = square.piece
 	if !square_selected and p and p.side == "W":
 		for s in p.possible_moves:
 			get_square(s).unhighlight()
@@ -434,13 +442,44 @@ func get_piece_in_grid(x: int, y: int):
 	var p = grid[get_grid_index(x, y)]
 	return p
 
-func move_piece(p: Piece):
+func move_piece(p: Piece, castling: bool = false):
 	var pos = get_grid_index(p.board_position.x, p.board_position.y)
 	grid[pos] = null
 	pos = get_grid_index(p.new_board_position.x, p.new_board_position.y)
 	grid[pos] = p
 	get_square(p.board_position).remove_piece()
-	p.move()
+	
+	var movement: Vector2i = p.new_board_position - p.board_position
+	var offset = Vector2i(
+		signi(movement.x),
+		signi(movement.y)
+	)
+	# Moving path for Knight
+	# false = walk horizontally (x) first, vertically (y) second
+	# true = walk vertically (y) first, horizontally (y) second
+	var alternative_path: bool = false
+	# Knight has two possible moving paths, check for the one with less occupied squares
+	if p.key == "N":
+		# keeps track of occupied squares the knight is moving over for both paths
+		var occupied_squares: Array = [[false, false], [false, false]]
+		for order in 2:
+			var checked_position: Vector2i = p.board_position
+			var axes = [0, 1] if order == 0 else [1, 0]
+			var i = 0
+			for axis in axes:
+				while checked_position[axis] != p.new_board_position[axis]:
+					checked_position[axis] += offset[axis]
+					if get_square(checked_position).occupied and checked_position != p.new_board_position:
+						occupied_squares[order][i] = true
+					i += 1
+		if occupied_squares[0].count(true) > occupied_squares[1].count(true):
+			alternative_path = true
+		elif occupied_squares[0].count(true) == occupied_squares[1].count(true):
+			alternative_path = [false, true].pick_random()
+		await p.move_knight(movement, offset, alternative_path, occupied_squares[1 if alternative_path else 0])
+	else:
+		await p.move(movement, offset, castling)
+	
 	get_square(p.board_position).set_piece(p)
 	if p != passant_pawn:
 		passant_pawn = null

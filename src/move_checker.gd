@@ -227,11 +227,11 @@ func check_move(p: Piece):
 			# Check for valid horizontal move
 			if ok:
 				# If the move is vertical to an empty square
-				ok = (ax == 0 and p2 == null
+				ok = ax == 0 and p2 == null \
 				# If the move is diagonal to an occupied square
-				or ay == 1 and ax == 1 and p2 != null
+				or ay == 1 and ax == 1 and p2 != null \
 				# If the move is diagonal behind passant pawn
-				or board.passant_pawn and board.passant_pawn.board_position.x == p.new_board_position.x and board.passant_pawn.board_position.y == p.board_position.y)
+				or board.passant_pawn and board.passant_pawn.board_position.x == p.new_board_position.x and board.passant_pawn.board_position.y == p.board_position.y
 		"R": # Check for valid horizontal or vertical move of rook
 			ok = ax > 0 and ay == 0 or ax == 0 and ay > 0
 		"B": # Check for valid diagonal move of bishop
@@ -239,7 +239,13 @@ func check_move(p: Piece):
 		"K": # Check for valid move of king
 			ok = ax < 2 and ay < 2
 			if ax == 2 and ay == 0 and p2 == null and p.tagged: # Moved 2 steps in x and tagged
-				if p.board_position.x == 4 and p.board_position.y == BOARD_ROWS[p.side].x:
+				if p.board_position.x == 4 \
+				# If king is placed on the first row
+				and p.board_position.y == BOARD_ROWS[p.side].x \
+				# If king is not currently in check
+				and !is_checked(p.board_position.x, p.board_position.y, p.side) \
+				# If the square next to the king in castling direction is not in check
+				and !is_checked(p.board_position.x + x - 1, p.board_position.y, p.side):
 					castling = true # Potential castling situation
 					ok = true
 		"N": # Check for valid move of knight
