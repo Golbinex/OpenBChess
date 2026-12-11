@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://hcivyaiqu7ov"]
 
-[ext_resource type="Shader" uid="uid://071a8o28aueb" path="res://shaders/burrow_clip.gdshader" id="1_vrkg8"]
+[ext_resource type="Shader" uid="uid://071a8o28aueb" path="res://effects/burrow_clip.gdshader" id="1_vrkg8"]
 
 [resource]
 shader = ExtResource("1_vrkg8")

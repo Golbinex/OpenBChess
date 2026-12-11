@@ -90,11 +90,11 @@ func is_king_checked(p: Piece, flip: bool = true):
 	var checked: bool
 	if p.key == "K":
 		if !flip:
-			return { "checked": is_checked(p.new_board_position.x, p.new_board_position.y, side) }
+			return { "checked": is_checked(p.new_board_position.x, p.new_board_position.y, side).bool }
 		else:
 			board.grid[cur_pos] = null
 			board.grid[new_pos] = p
-			checked = is_checked(p.new_board_position.x, p.new_board_position.y, side)
+			checked = is_checked(p.new_board_position.x, p.new_board_position.y, side).bool
 			board.grid[cur_pos] = p
 			board.grid[new_pos] = pos_backup
 			return { "checked": checked }
@@ -109,21 +109,21 @@ func is_king_checked(p: Piece, flip: bool = true):
 			board.grid[cur_pos] = null
 			board.grid[new_pos] = p
 		var pos = Vector2i(board.kings[side].board_position.x, board.kings[side].board_position.y)
-		var mated = false
-		checked = is_checked(pos.x, pos.y, side)
+		var mated = { "bool": false, "piece": false }
+		checked = is_checked(pos.x, pos.y, side).bool
 		if checked:
 			# Scan for check mate
-			mated = true
+			mated.bool = true
 			for o in KING_MOVE_OFFSETS:
 				if king_can_move_to(pos.x + o[0], pos.y + o[1], side):
 					mated = is_checked(pos.x + o[0], pos.y + o[1], side)
-				if !mated:
+				if !mated.bool:
 					break
 		# Revert grid changes
 		if !flip:
 			board.grid[cur_pos] = p
 			board.grid[new_pos] = pos_backup
-		return { "checked": checked, "mated": mated, "side": side }
+		return { "checked": checked, "mated": mated.bool, "side": side, "attacking_piece": mated.piece }
 
 func king_can_move_to(x, y, side):
 	if x < 0 or x > 7 or y < 0 or y > 7:
@@ -140,38 +140,43 @@ func is_checked(x, y, side):
 	for offset in PAWN_ATTACK_OFFSETS[side]:
 		var check_x: int = x + offset.x
 		var check_y: int = y + offset.y
-		if can_attack(check_x, check_y, side, key1):
-			return true
+		var p = can_attack(check_x, check_y, side, key1)
+		if p != null:
+			return { "bool": true, "piece": p }
 	
 	# king
 	key1 = "K"
 	for offset in KING_MOVE_OFFSETS:
 		var check_x: int = x + offset.x
 		var check_y: int = y + offset.y
-		if can_attack(check_x, check_y, side, key1):
-			return true
+		var p = can_attack(check_x, check_y, side, key1)
+		if p != null:
+			return { "bool": true, "piece": p }
 	
 	# rooks and queen
 	key1 = "R"
 	key2 = "Q"
 	for direction in ROOK_MOVE_DIRECTIONS:
-		if scan_for_attacking_piece(x, y, direction.x, direction.y, side, key1, key2):
-			return true
+		var p = scan_for_attacking_piece(x, y, direction.x, direction.y, side, key1, key2)
+		if p != null:
+			return { "bool": true, "piece": p }
 	
 	# bishops and queen
 	key1 = "B"
 	for direction in BISHOP_MOVE_DIRECTIONS:
-		if scan_for_attacking_piece(x, y, direction.x, direction.y, side, key1, key2):
-			return true
+		var p = scan_for_attacking_piece(x, y, direction.x, direction.y, side, key1, key2)
+		if p != null:
+			return { "bool": true, "piece": p }
 	
 	# Knight
 	key1 = "N"
 	for offset in KNIGHT_MOVE_OFFSETS:
 		var check_x: int = x + offset.x
 		var check_y: int = y + offset.y
-		if can_attack(check_x, check_y, side, key1):
-			return true
-	return false
+		var p = can_attack(check_x, check_y, side, key1)
+		if p != null:
+			return { "bool": true, "piece": p }
+	return { "bool": false, "piece": null }
 
 func scan_for_attacking_piece(ox, oy, incx, incy, side, key1, key2 = ""):
 	var can = false
@@ -185,13 +190,13 @@ func scan_for_attacking_piece(ox, oy, incx, incy, side, key1, key2 = ""):
 			break
 		p = board.get_piece_in_grid(j, k)
 		can = p != null and p.side != side and (p.key == key1 or p.key == key2)
-	return can
+	return p if can else null
 
 func can_attack(x, y, side, key):
 	if x < 0 or x > 7 or y < 0 or y > 7:
-		return false
+		return null
 	var p = board.get_piece_in_grid(x, y)
-	return p != null and p.side != side and p.key == key
+	return p if p != null and p.side != side and p.key == key else null
 
 # Check if it is valid to move to the new position of a piece
 # Return true/false and null/piece that occupies the position plus
@@ -243,9 +248,9 @@ func check_move(p: Piece):
 				# If king is placed on the first row
 				and p.board_position.y == BOARD_ROWS[p.side].x \
 				# If king is not currently in check
-				and !is_checked(p.board_position.x, p.board_position.y, p.side) \
+				and !is_checked(p.board_position.x, p.board_position.y, p.side).bool \
 				# If the square next to the king in castling direction is not in check
-				and !is_checked(p.board_position.x + x - 1, p.board_position.y, p.side):
+				and !is_checked(p.board_position.x + x - 1, p.board_position.y, p.side).bool:
 					castling = true # Potential castling situation
 					ok = true
 		"N": # Check for valid move of knight

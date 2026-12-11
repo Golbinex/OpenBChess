@@ -2,9 +2,9 @@
 
 [ext_resource type="Theme" uid="uid://cf7xvwokjkaqa" path="res://theme/main_theme.tres" id="1_kek77"]
 [ext_resource type="Script" uid="uid://2ev1exw7tfk8" path="res://main.gd" id="2_4c57u"]
-[ext_resource type="Texture2D" uid="uid://byu46yrpllged" path="res://gui/start.png" id="3_efxa6"]
-[ext_resource type="Texture2D" uid="uid://t2ddb83ng7u7" path="res://gui/play.png" id="4_dg77c"]
-[ext_resource type="Texture2D" uid="uid://cwborbub37eyr" path="res://gui/end.png" id="5_ycdy4"]
+[ext_resource type="Texture2D" uid="uid://bcpceifkk5dnq" path="res://gui/start.png" id="3_efxa6"]
+[ext_resource type="Texture2D" uid="uid://bolt140ecsmsj" path="res://gui/play.png" id="4_dg77c"]
+[ext_resource type="Texture2D" uid="uid://bflkhflwtjc63" path="res://gui/end.png" id="5_ycdy4"]
 [ext_resource type="PackedScene" uid="uid://c8usdvp4rr7d2" path="res://board.tscn" id="6_w48qg"]
 [ext_resource type="PackedScene" uid="uid://dl4s6x8gtvxk8" path="res://engine/engine.tscn" id="7_vivmo"]
 [ext_resource type="PackedScene" uid="uid://cbau4tmmguq7v" path="res://alert.tscn" id="8_kek77"]

@@ -22,6 +22,7 @@ var pgn_moves = []
 var move_index = 0
 var promote_to = ""
 var state = IDLE
+var mate_in_progress: bool = false
 
 # states
 enum { IDLE, CONNECTING, STARTING, PLAYER_TURN, ENGINE_TURN, PLAYER_WIN, ENGINE_WIN }
@@ -74,9 +75,9 @@ func handle_state(event, msg = ""):
 			match event:
 				DONE:
 					if msg == "readyok":
-						board.game_started()
 						if white_next:
 							alert("White to begin")
+							board.update_selectable_squares()
 							state = PLAYER_TURN
 						else:
 							alert("Engine to begin")
@@ -104,8 +105,7 @@ func handle_state(event, msg = ""):
 					var move = get_best_move(msg)
 					# Engine can't make any move, player wins
 					if move == "(none)":
-						state = PLAYER_WIN
-						handle_state(DONE)
+						check_mate("B")
 					elif move != "":
 						await move_engine_piece(move)
 						show_last_move(move)
@@ -113,8 +113,7 @@ func handle_state(event, msg = ""):
 						board.update_selectable_squares()
 						# Player can't do any moves even though king is not in check
 						if board.possible_moves["W"] == 0:
-							state = ENGINE_WIN
-							handle_state(DONE)
+							check_mate("W")
 		PLAYER_WIN:
 			match event:
 				DONE:
@@ -207,7 +206,7 @@ func try_to_make_a_move(piece: Piece, non_player_move = true):
 					rook = board.get_piece_in_grid(7, piece.new_board_position.y)
 					rx = 5
 				if rook != null and rook.key == "R" and rook.tagged and rook.side == piece.side:
-					ok_to_move = !move_checker.is_checked(rx, rook.board_position.y, rook.side)
+					ok_to_move = !move_checker.is_checked(rx, rook.board_position.y, rook.side).bool
 					if ok_to_move:
 						# Move rook
 						rook.new_board_position = Vector2i(rx, rook.board_position.y)
@@ -237,17 +236,30 @@ func try_to_make_a_move(piece: Piece, non_player_move = true):
 				board.tag_piece(board.get_grid_index(piece.board_position.x, piece.board_position.y))
 			var status = move_checker.is_king_checked(piece)
 			if status.mated and board.possible_moves[status.side] == 0:
-				alert("Check Mate!")
-				if status.side == "B":
-					state = PLAYER_WIN
-				else:
-					state = ENGINE_WIN
-				handle_state(DONE)
+				check_mate(status.side)
 			else:
 				if status.checked:
 					alert("Check")
 	# Settle the piece precisely into position and reset it's z_order
 	#return_piece(piece)
+
+func check_mate(side: String):
+	if mate_in_progress:
+		return
+	mate_in_progress = true
+	var mate_piece: Piece = move_checker.is_checked(board.kings[side].board_position.x, \
+							board.kings[side].board_position.y, side).piece
+	if mate_piece == null:
+		await board.kings[side].animation_checkmate()
+	else:
+		mate_piece.new_board_position = board.kings[side].board_position
+		await board.move_piece(mate_piece)
+	if side == "B":
+		state = PLAYER_WIN
+	else:
+		state = ENGINE_WIN
+	mate_in_progress = false
+	await handle_state(DONE)
 
 func move_piece(piece: Piece, castling: bool = false):
 	set_next_color(piece.side == "B")
@@ -260,7 +272,8 @@ func move_piece(piece: Piece, castling: bool = false):
 			piece.promoted = false
 		if !castling or piece.key == "R":
 			# When castling there may be 2 moves to convey rook <> king
-			handle_state(MOVE, " " + fen_move)
+			# BUG: Checkmate is called before king is attacked
+			await handle_state(MOVE, " " + fen_move)
 
 # Check for promotion possibility
 func check_promotion(piece: Piece):
@@ -270,11 +283,11 @@ func check_promotion(piece: Piece):
 			promote.open(piece)
 			await promote.promotion_picked
 		else:
-			piece.promote(promote_to)
+			board.promote_pawn(piece, promote_to)
 	promote_to = ""
 
 func promote_pawn(p: Piece, pick: String):
-	p.promote(pick)
+	board.promote_pawn(p, pick)
 	board.army_value[p.side] += p.value - 1
 
 func _on_Start_button_down():
@@ -283,7 +296,7 @@ func _on_Start_button_down():
 
 func _on_Engine_done(ok, packet):
 	if ok:
-		handle_state(DONE, packet)
+		await handle_state(DONE, packet)
 	else:
 		handle_state(ERROR)
 
@@ -380,6 +393,8 @@ func fen_from_file(content: String):
 	if is_valid_fen(fen):
 		board.clear_board()
 		set_next_color(board.setup_pieces(fen))
+		state = IDLE
+		handle_state(NEW_GAME)
 	else:
 		alert("Invalid FEN string")
 
@@ -449,7 +464,7 @@ func _on_End_button_up():
 
 func _on_engine_done(ok, packet):
 	if ok:
-		handle_state(DONE, packet)
+		await handle_state(DONE, packet)
 	else:
 		handle_state(ERROR)
 

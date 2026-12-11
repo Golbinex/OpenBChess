@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://c5pmx8aeaexc8"]
+
+[node name="PromoteParticles" type="CPUParticles2D" unique_id=867726843]
+amount = 1024
+emission_shape = 3
+emission_rect_extents = Vector2(30, 80)
+gravity = Vector2(0, 0)
+scale_amount_min = 4.0
+scale_amount_max = 4.0
+color = Color(0.50980395, 0.96862745, 0, 1)

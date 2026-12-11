@@ -9,12 +9,13 @@ signal piece_moved
 signal highlights_cleared
 
 @export var text_color: Color
+@export var pieces_scene: PackedScene
 @export var square_scene: PackedScene
-@export var piece_scene: PackedScene
 var move_checker: MoveChecker
+var pieces: GridContainer
 
 const num_squares: int = 64
-const default_fen: String = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 0"
+const default_fen: String = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 enum { SIDE, UNDER }
 
 var grid: Array # Map of what pieces are placed on the board
@@ -31,6 +32,8 @@ var square_selected: bool
 var selected_square: Square
 var hovered_square: Square
 
+var move_counter: int = 0
+
 var possible_moves: Dictionary[String, int] = {
 	"W": 0,
 	"B": 0
@@ -43,17 +46,35 @@ var army_value: Dictionary[String, int] = {
 
 const SIDES: Array = ["W", "B"]
 
+const PIECE_NAMES: Dictionary[String, String] = {
+	"B": "Bishop",
+	"K": "King",
+	"N": "Knight",
+	"Q": "Queen",
+	"P": "Pawn",
+	"R": "Rook"
+}
+
+const SIDE_NAMES: Dictionary[String, String] = {
+	"B": "Black",
+	"W": "White"
+}
+
+# Vertical direction of pawn en passant movement
+const PASSANT_OFFSET: Dictionary[String, int] = {
+	"B": 1,
+	"W": -1
+}
+
 func _ready():
 	# grid will map the pieces in the game
 	grid.resize(num_squares)
 	draw_squares()
 	move_checker = MoveChecker.new(self)
+	pieces = pieces_scene.instantiate()
 	#hide_labels()
 	# Set board layout using Forsyth Edwards encoded string
 	setup_pieces()
-
-func game_started():
-	update_selectable_squares()
 
 # convert grid position to move code e.g. 0,0 -> a8
 func position_to_move(pos: Vector2) -> String:
@@ -72,6 +93,13 @@ func move_to_position(move: String) -> Vector2:
 	assert(pos.x < 8)
 	assert(pos.y < 8)
 	return pos
+
+func int_to_position(i: int) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Vector2i(i % 8, i / 8)
+
+func position_to_int(pos: Vector2i) -> int:
+	return pos.x + pos.y * 8
 
 # The following code requires that the piece layout is in sync with the moves
 # If the user moves a piece, then the pgn move list should be wiped
@@ -245,15 +273,15 @@ func tag_piece(i: int):
 		passant_pawn = grid[i]
 		print("tagged: ", grid[i].board_position)
 
+func promote_pawn(p: Piece, key: String):
+	p.promote(pieces.get_node(SIDE_NAMES[p.side] + PIECE_NAMES[key.to_upper()]), key)
+
 func set_piece(key: String, i: int, castling: String):
-	var p = piece_scene.instantiate()
 	var side = "W" if "a" > key else "B"
-	var column: int = i % 8
-	@warning_ignore("integer_division")
-	var row: int = i / 8
-	#p.set_target_global_position(pos)
-	p.board_position = Vector2i(column, row)
-	var pos = BoardGeometry.center(column, row)
+	var p = pieces.get_node(SIDE_NAMES[side] + PIECE_NAMES[key.to_upper()]).duplicate()
+	var board_position: Vector2i = int_to_position(i)
+	p.board_position = Vector2i(board_position)
+	var pos = BoardGeometry.center(board_position.x, board_position.y)
 	p.position = pos
 	p.target_position = pos
 	p.set_type(side, key.to_upper())
@@ -298,7 +326,6 @@ func take_piece(p: Piece, emit = true):
 	if p == null:
 		return
 	army_value[p.side] -= p.value
-	$PieceLayer.remove_child(p)
 	grid[get_grid_index(p.board_position.x, p.board_position.y)] = null
 	set_halfmoves(0)
 	if emit:
@@ -454,12 +481,24 @@ func move_piece(p: Piece, castling: bool = false):
 		signi(movement.x),
 		signi(movement.y)
 	)
-	# Moving path for Knight
-	# false = walk horizontally (x) first, vertically (y) second
-	# true = walk vertically (y) first, horizontally (y) second
-	var alternative_path: bool = false
+	var target_square: Square = get_square(p.new_board_position)
+	var en_passant: bool = false
+	# If pawn is allowed by MoveChecker to move to an empty square diagonally, it's en passant
+	if p.key == "P" and offset.x != 0 and !target_square.occupied:
+		en_passant = true
+		# Attacked pawn is located right next to attacking pawn
+		movement.y = 0
+		p.new_board_position.y -= PASSANT_OFFSET[p.side]
+		target_square = get_square(p.new_board_position)
+	if target_square.occupied:
+		p.attacking = true
+		target_square.piece.move_defense(p, offset == Vector2i(1, -1) and p.key != "N")
 	# Knight has two possible moving paths, check for the one with less occupied squares
 	if p.key == "N":
+		# Moving path for Knight
+		# false = walk horizontally (x) first, vertically (y) second
+		# true = walk vertically (y) first, horizontally (y) second
+		var alternative_path: bool = false
 		# keeps track of occupied squares the knight is moving over for both paths
 		var occupied_squares: Array = [[false, false], [false, false]]
 		for order in 2:
@@ -479,6 +518,23 @@ func move_piece(p: Piece, castling: bool = false):
 		await p.move_knight(movement, offset, alternative_path, occupied_squares[1 if alternative_path else 0])
 	else:
 		await p.move(movement, offset, castling)
+	if target_square.occupied:
+		# Wait until defending piece is in position
+		if target_square.piece.moving:
+			await target_square.piece.moved_to_battle_position
+		# Attacked piece is a part of CombatSprite so remove it
+		$PieceLayer.remove_child(target_square.piece)
+		await p.attack(target_square.piece.key)
+		p.attacking = false
+		# Walk to the empty square after en passant battle
+		if en_passant:
+			p.board_position = p.new_board_position
+			# Remove attacked pawn from the square since attacking pawn won't replace him
+			get_square(p.board_position).remove_piece()
+			# The last move is not diagonal
+			offset.x = 0
+			p.new_board_position.y += PASSANT_OFFSET[p.side]
+			await p.move(movement, offset, castling)
 	
 	get_square(p.board_position).set_piece(p)
 	if p != passant_pawn:
